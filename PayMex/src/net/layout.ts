@@ -17,13 +17,13 @@ export interface LayerGeometry {
 }
 
 const MARGIN = 6;
-const HEADER = 64;
+const HEADER = 80;
 const PANEL_GAP = 28;
 
 const SPACING: Record<LayerKind, { max: number; radius: [number, number, number] }> = {
-  input: { max: 30, radius: [0.3, 4, 8] },
-  hidden: { max: 17, radius: [0.34, 2.4, 6.5] },
-  output: { max: 44, radius: [0.34, 6, 15] },
+  input: { max: 36, radius: [0.3, 5, 9] },
+  hidden: { max: 24, radius: [0.32, 3, 7] },
+  output: { max: 54, radius: [0.36, 8, 19] },
 };
 
 function clamp(v: number, lo: number, hi: number): number {
@@ -42,8 +42,8 @@ export function kindOf(index: number, count: number): LayerKind {
  */
 export function computeLayout(width: number, height: number, sizes: readonly number[]): LayerGeometry[] {
   const count = sizes.length;
-  const firstX = Math.max(170, width * 0.17);
-  const lastX = width - Math.max(200, width * 0.15);
+  const firstX = Math.max(200, width * 0.17);
+  const lastX = width - Math.max(235, width * 0.16);
   const step = (lastX - firstX) / (count - 1);
   const top = MARGIN;
   const bottom = height - MARGIN;

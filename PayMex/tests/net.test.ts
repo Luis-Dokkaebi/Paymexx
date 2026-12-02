@@ -1,3 +1,4 @@
+import { clampCamera, focusOn, IDENTITY, MAX_SCALE, panBy, toWorld, zoomAt } from '../src/net/camera';
 import { createTransfer } from '../src/api/transfers';
 import { DEMO_RECIPIENT, DEMO_SENDER, toRecipient, toSender } from '../src/domain/forms';
 import { buildQuote } from '../src/domain/fx';
@@ -101,5 +102,29 @@ describe('features and state', () => {
     off();
     store.update({ sendMxn: 1 });
     expect(seen).toEqual([500]);
+  });
+});
+
+describe('camera', () => {
+  test('zooming keeps the point under the cursor fixed', () => {
+    const cam = zoomAt(IDENTITY, 2, 300, 200, 1000, 800);
+    expect(cam.scale).toBe(2);
+    const w = toWorld(cam, 300, 200);
+    expect(w.x).toBeCloseTo(300);
+    expect(w.y).toBeCloseTo(200);
+  });
+
+  test('scale and pan are clamped so the view never shows empty borders', () => {
+    expect(zoomAt(IDENTITY, 0.2, 0, 0, 1000, 800)).toEqual(IDENTITY);
+    expect(zoomAt(IDENTITY, 50, 0, 0, 1000, 800).scale).toBe(MAX_SCALE);
+    const zoomed = { scale: 2, tx: 0, ty: 0 };
+    expect(panBy(zoomed, 500, 500, 1000, 800)).toEqual(zoomed);
+    expect(panBy(zoomed, -5000, -5000, 1000, 800)).toEqual({ scale: 2, tx: -1000, ty: -800 });
+    expect(clampCamera({ scale: 1, tx: -50, ty: 30 }, 1000, 800)).toEqual(IDENTITY);
+  });
+
+  test('focusOn centers a world point', () => {
+    const cam = focusOn(500, 400, 2, 1000, 800);
+    expect(toWorld(cam, 500, 400)).toEqual({ x: 500, y: 400 });
   });
 });

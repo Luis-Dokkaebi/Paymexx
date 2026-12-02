@@ -12,10 +12,13 @@ import { NetworkView, type LayerSpec } from './net/renderer';
 import { createStore, currentStage, initialState } from './state';
 import type { Actions } from './ui/context';
 import { openReceipt } from './ui/receipt';
+import { mountNetControls } from './ui/netControls';
 import { mountSidebar } from './ui/sidebar';
 import { mountTopbar } from './ui/topbar';
 
-const SIZES = [INPUT_LABELS.length, 48, 48, 48, STAGES.length];
+/** 32 neurons per hidden layer keeps labels legible on laptop screens. */
+const HIDDEN = 32;
+const SIZES = [INPUT_LABELS.length, HIDDEN, HIDDEN, HIDDEN, STAGES.length];
 const NET_TICK_MS = 200;
 const RATE_TICK_MS = 2500;
 const SPARK_LEN = 40;
@@ -29,9 +32,9 @@ const net = createNetwork(SIZES, createRng(20261202));
 const seq = (prefix: string, n: number): string[] => Array.from({ length: n }, (_, i) => `${prefix}.${i + 1}`);
 let specs: LayerSpec[] = [
   { title: 'Datos del Envío', activation: 'Linear', labels: INPUT_LABELS, clickable: true },
-  { title: 'Cumplimiento KYC/AML', activation: 'ReLU', labels: seq('Cumpl', 48), clickable: true },
-  { title: 'Motor FX MXN→CNY', activation: 'ReLU', labels: seq('FX', 48), clickable: true },
-  { title: 'Ruteo China (CIPS/Alipay+)', activation: 'Tanh', labels: seq('Ruta', 48), clickable: true },
+  { title: 'KYC / AML', activation: 'ReLU', labels: seq('KYC', HIDDEN), clickable: true },
+  { title: 'Motor FX', activation: 'ReLU', labels: seq('FX', HIDDEN), clickable: true },
+  { title: 'Ruteo China', activation: 'Tanh', labels: seq('Ruta', HIDDEN), clickable: true },
   { title: 'Estado del Envío', activation: 'Softmax', labels: STAGES, clickable: false },
 ];
 
@@ -47,6 +50,8 @@ const view = new NetworkView(el('net-inner'), net, specs, (layer) => {
   view.pulse(60);
   tickNet();
 });
+
+mountNetControls(el('net'), view, SIZES.length - 1);
 
 let sparklines: number[][] = INPUT_LABELS.map(() => []);
 

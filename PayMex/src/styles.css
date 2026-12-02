@@ -30,7 +30,7 @@ body {
 
 body {
   color: var(--text);
-  font: 12px/1.45 var(--mono);
+  font: 13.5px/1.5 var(--mono);
   background:
     radial-gradient(1200px 700px at 78% 70%, rgba(160, 60, 255, 0.35), transparent 60%),
     linear-gradient(155deg, var(--bg-a) 0%, var(--bg-b) 32%, var(--bg-c) 62%, var(--bg-d) 100%);
@@ -54,6 +54,7 @@ body {
   background: rgba(8, 16, 90, 0.45);
   box-shadow: 0 0 14px var(--line-glow);
   white-space: nowrap;
+  font-size: 13px;
 }
 
 .dots {
@@ -124,7 +125,7 @@ body {
 /* ---------- layout ---------- */
 .stage {
   display: grid;
-  grid-template-columns: minmax(320px, 360px) 1fr;
+  grid-template-columns: minmax(340px, 400px) 1fr;
   min-height: 0;
 }
 
@@ -166,12 +167,14 @@ body {
 }
 
 .net-head {
-  padding: 6px 8px;
-  font-size: 11px;
+  padding: 7px 9px;
+  font-size: 12.5px;
   line-height: 1.35;
   color: #dfe6ff;
   pointer-events: auto;
-  width: max-content;
+  max-width: 100%;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 
 .net-head > div:first-child {
@@ -198,22 +201,75 @@ button.act-line:focus-visible .act {
   padding: 3px 7px;
   border: 1px solid var(--line);
   background: rgba(8, 16, 90, 0.9);
-  font-size: 11px;
+  font-size: 13px;
   pointer-events: none;
   opacity: 0;
   transition: opacity 120ms;
 }
 
+/* ---------- zoom controls ---------- */
+.net-controls {
+  position: absolute;
+  bottom: 14px;
+  right: 14px;
+  z-index: 4;
+  display: flex;
+  gap: 6px;
+}
+
+.net-controls button {
+  width: 40px;
+  height: 38px;
+  color: var(--text);
+  font: 17px var(--mono);
+  background: rgba(8, 16, 90, 0.82);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 0 10px var(--line-glow);
+  cursor: pointer;
+}
+
+.net-controls button:hover {
+  border-color: var(--peach);
+  color: var(--cream);
+}
+
+.net-hint {
+  position: absolute;
+  bottom: 60px;
+  right: 16px;
+  z-index: 4;
+  color: var(--dim);
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.net-hint-touch {
+  display: none;
+}
+
+body.net-wide .stage {
+  grid-template-columns: 1fr;
+}
+
+.net-inner.zoomed ~ .net-hint {
+  display: none;
+}
+
+body.net-wide .sidebar {
+  display: none;
+}
+
 /* ---------- sidebar content ---------- */
 .side-head {
-  font-size: 11px;
+  font-size: 12.5px;
   color: #dfe6ff;
   margin-bottom: 10px;
 }
 
 .side-title {
   font-weight: 700;
-  font-size: 13px;
+  font-size: 15px;
   color: var(--cream);
 }
 
@@ -225,7 +281,7 @@ button.act-line:focus-visible .act {
   padding: 6px 0 8px;
   margin: 0 0 10px;
   border-bottom: 1px dashed rgba(118, 186, 255, 0.35);
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--dim);
 }
 
@@ -240,8 +296,8 @@ button.act-line:focus-visible .act {
 }
 
 .step h2 {
-  margin: 10px 0 10px;
-  font-size: 16px;
+  margin: 12px 0;
+  font-size: 20px;
   color: #fff;
   font-weight: 700;
 }
@@ -253,7 +309,7 @@ button.act-line:focus-visible .act {
 }
 
 .lbl {
-  font-size: 10.5px;
+  font-size: 11.5px;
   color: var(--dim);
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -262,9 +318,9 @@ button.act-line:focus-visible .act {
 input,
 select {
   width: 100%;
-  padding: 8px 9px;
+  padding: 10px 11px;
   color: #fff;
-  font: 13px var(--mono);
+  font: 15px var(--mono);
   background: rgba(6, 14, 80, 0.55);
   border: 1px solid rgba(118, 186, 255, 0.45);
   border-radius: var(--radius);
@@ -291,7 +347,7 @@ select option {
 }
 
 .amount input {
-  font-size: 22px;
+  font-size: 26px;
   padding-right: 54px;
 }
 
@@ -305,13 +361,13 @@ select option {
 
 .err {
   color: var(--danger);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .hint,
 .note {
   color: var(--dim);
-  font-size: 11px;
+  font-size: 12.5px;
 }
 
 .warn-note {
@@ -327,9 +383,9 @@ select option {
 
 .chip,
 .copy {
-  padding: 3px 8px;
+  padding: 5px 10px;
   color: var(--text);
-  font: 11px var(--mono);
+  font: 12.5px var(--mono);
   background: rgba(118, 186, 255, 0.1);
   border: 1px solid rgba(118, 186, 255, 0.4);
   border-radius: var(--radius);
@@ -382,7 +438,7 @@ select option {
 }
 
 .big-cny {
-  font-size: 28px;
+  font-size: 34px;
   font-weight: 700;
   color: var(--yellow);
   text-shadow: 0 0 18px rgba(242, 227, 91, 0.45);
@@ -391,7 +447,7 @@ select option {
 .cta,
 .ghost,
 .link {
-  font: 12px var(--mono);
+  font: 13.5px var(--mono);
   cursor: pointer;
   border-radius: var(--radius);
   transition: transform 150ms var(--ease), box-shadow 150ms, background 150ms;
@@ -465,7 +521,7 @@ select option {
   grid-template-columns: 18px 1fr;
   gap: 4px 8px;
   margin: 8px 0;
-  font-size: 11px;
+  font-size: 12.5px;
   cursor: pointer;
 }
 
@@ -490,9 +546,9 @@ select option {
 .seg button {
   display: grid;
   gap: 2px;
-  padding: 7px 4px;
+  padding: 9px 4px;
   color: var(--text);
-  font: 11px var(--mono);
+  font: 12.5px var(--mono);
   background: rgba(6, 14, 80, 0.45);
   border: 1px solid rgba(118, 186, 255, 0.4);
   border-radius: var(--radius);
@@ -500,7 +556,7 @@ select option {
 }
 
 .seg .cn {
-  font-size: 14px;
+  font-size: 17px;
   color: var(--cream);
 }
 
@@ -514,8 +570,8 @@ select option {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 8px;
-  font-size: 11px;
+  padding: 8px 10px;
+  font-size: 12.5px;
   border: 1px dashed rgba(242, 227, 91, 0.55);
   background: rgba(242, 227, 91, 0.07);
 }
@@ -542,13 +598,13 @@ select option {
 
 .route {
   margin: 10px 0 6px;
-  font-size: 14px;
+  font-size: 16px;
   color: var(--cream);
 }
 
 .route-sub {
   margin: 6px 0 10px;
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--dim);
 }
 
@@ -623,13 +679,13 @@ select option {
 
 .ev-detail {
   color: var(--dim);
-  font-size: 11px;
+  font-size: 12.5px;
   word-break: break-word;
 }
 
 .ev-time {
   color: var(--teal);
-  font-size: 10px;
+  font-size: 11.5px;
 }
 
 .pulse {
@@ -669,7 +725,7 @@ select option {
   padding: 6px 8px;
   text-align: left;
   color: var(--text);
-  font: 11px var(--mono);
+  font: 12.5px var(--mono);
   background: rgba(6, 14, 80, 0.35);
   border: 1px solid rgba(118, 186, 255, 0.3);
   cursor: pointer;
@@ -682,7 +738,7 @@ select option {
 
 .hist span:nth-child(3) {
   grid-column: 1 / -1;
-  font-size: 10px;
+  font-size: 11.5px;
 }
 
 .hist:hover {
@@ -748,8 +804,33 @@ select option {
 
 /* ---------- responsive ---------- */
 @media (max-width: 900px) {
+  html,
+  body {
+    height: auto;
+    min-height: 100%;
+  }
+
   body {
     background-attachment: scroll;
+  }
+
+  .net-controls,
+  .net-hint {
+    display: none;
+  }
+
+  .net-hint-touch {
+    display: block;
+    position: sticky;
+    left: 0;
+    top: 0;
+    z-index: 4;
+    width: calc(100vw - 12px);
+    padding: 6px 10px;
+    text-align: center;
+    color: var(--cream);
+    font-size: 12.5px;
+    background: rgba(8, 16, 90, 0.7);
   }
 
   #app {
@@ -767,13 +848,14 @@ select option {
   }
 
   .net {
-    height: 680px;
+    height: 820px;
     overflow-x: auto;
   }
 
   .net-inner {
+    top: 32px;
     right: auto;
-    width: 960px;
+    width: 1080px;
   }
 
   .hide-sm {

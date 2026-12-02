@@ -3,7 +3,7 @@
 PayMex is a realistic **mock** of a cross-border remittance app that sends money
 from Mexico (SPEI, MXN) to mainland China (Alipay, WeChat Pay or a UnionPay bank
 account, CNY). The whole transfer journey is rendered as a live neural-network
-visualizer: 12 input neurons (transfer data), three 48-neuron hidden layers
+visualizer: 12 input neurons (transfer data), three 32-neuron hidden layers
 (KYC/AML, FX engine, China routing) and 8 output neurons, one per transfer stage.
 The highlighted output is always the real current stage of the transfer.
 
@@ -31,6 +31,10 @@ Transfers are kept in `localStorage` (last 20) and listed in the history panel.
 - Click `Activación: … (click)` on any layer header to cycle Linear → ReLU → Tanh → Sigmoid.
 - Hover any neuron to see its activation / probability.
 - Every stage change fires a burst of signals through the network.
+- Zoom with the mouse wheel, double click or the `− + ⟲ ◎` buttons; drag to pan
+  while zoomed. `◎` jumps to the transfer-stage layer and `⤢` hides the send
+  panel so the network uses the whole screen.
+- On phones the network scrolls horizontally at a legible size.
 
 ## Scripts
 

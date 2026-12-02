@@ -1,3 +1,4 @@
+import { clampCamera, focusOn, IDENTITY, panBy, toWorld, zoomAt, type Camera } from './camera';
 import { computeLayout, hitTest, type LayerGeometry } from './layout';
 import type { Activation, Network } from './model';
 
@@ -30,6 +31,7 @@ const PURPLE = '178, 102, 255';
 const PEACH_ALPHA = [0.1, 0.18, 0.3, 0.46, 0.7];
 const PURPLE_ALPHA = [0.05, 0.09, 0.15, 0.23, 0.34];
 const LINE_REFRESH_MS = 110;
+const FONT_MAX = { input: 13.5, hidden: 12.5, output: 17 } as const;
 const MAX_PACKETS = 260;
 
 export class NetworkView {
@@ -50,6 +52,8 @@ export class NetworkView {
   private dpr = 1;
   private lastTime = 0;
   private ambientAcc = 0;
+  private cam: Camera = IDENTITY;
+  private drag: { x: number; y: number } | null = null;
   private readonly reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   constructor(
@@ -70,6 +74,7 @@ export class NetworkView {
     new ResizeObserver(() => this.resize()).observe(this.root);
     this.canvas.addEventListener('mousemove', (e) => this.onHover(e));
     this.canvas.addEventListener('mouseleave', () => (this.tip.style.opacity = '0'));
+    this.bindZoom();
     this.resize();
     requestAnimationFrame((t) => this.loop(t));
   }
@@ -87,6 +92,85 @@ export class NetworkView {
     if (this.displayOut.length !== frame.outputs.length) this.displayOut = [...frame.outputs];
     this.frame = frame;
     this.linesDirty = true;
+  }
+
+  /** Zooms around the viewport center (buttons). */
+  zoomBy(factor: number): void {
+    this.setCamera(zoomAt(this.cam, factor, this.width / 2, this.height / 2, this.width, this.height));
+  }
+
+  resetView(): void {
+    this.setCamera(IDENTITY);
+  }
+
+  /** Zooms into a layer, centered on its neurons (e.g. the output layer). */
+  focusLayer(layer: number, scale = 2): void {
+    const g = this.layout[layer];
+    if (!g) return;
+    const top = g.ys[0] - g.radius * 2;
+    const bottom = g.ys[g.ys.length - 1] + g.radius * 2;
+    const fit = Math.min(scale, (this.height * 0.92) / (bottom - top));
+    const midX = g.kind === 'output' ? g.x + 90 : g.x - 40;
+    this.setCamera(focusOn(midX, (top + bottom) / 2, fit, this.width, this.height));
+  }
+
+  get zoom(): number {
+    return this.cam.scale;
+  }
+
+  private setCamera(cam: Camera): void {
+    this.cam = clampCamera(cam, this.width, this.height);
+    this.placePanels();
+    this.linesDirty = true;
+    this.linesDrawnAt = 0;
+    this.root.classList.toggle('zoomed', this.cam.scale > 1.001);
+  }
+
+  private bindZoom(): void {
+    this.canvas.addEventListener(
+      'wheel',
+      (e) => {
+        e.preventDefault();
+        const rect = this.canvas.getBoundingClientRect();
+        const factor = Math.exp(-e.deltaY * 0.0015);
+        this.setCamera(zoomAt(this.cam, factor, e.clientX - rect.left, e.clientY - rect.top, this.width, this.height));
+      },
+      { passive: false },
+    );
+    this.canvas.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse' || this.cam.scale <= 1) return;
+      this.drag = { x: e.clientX, y: e.clientY };
+      this.canvas.setPointerCapture(e.pointerId);
+      this.canvas.style.cursor = 'grabbing';
+    });
+    this.canvas.addEventListener('pointermove', (e) => {
+      if (!this.drag) return;
+      this.setCamera(panBy(this.cam, e.clientX - this.drag.x, e.clientY - this.drag.y, this.width, this.height));
+      this.drag = { x: e.clientX, y: e.clientY };
+    });
+    const end = (): void => {
+      this.drag = null;
+      this.canvas.style.cursor = this.cam.scale > 1 ? 'grab' : 'default';
+    };
+    this.canvas.addEventListener('pointerup', end);
+    this.canvas.addEventListener('pointercancel', end);
+    this.canvas.addEventListener('dblclick', (e) => {
+      const rect = this.canvas.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+      this.setCamera(this.cam.scale > 1.5 ? IDENTITY : zoomAt(this.cam, 2.2 / this.cam.scale, px, py, this.width, this.height));
+    });
+  }
+
+  private placePanels(): void {
+    const { scale, tx, ty } = this.cam;
+    this.layout.forEach((g, l) => {
+      const st = this.panels[l].style;
+      st.left = `${g.panel.x * scale + tx}px`;
+      st.top = `${g.panel.y * scale + ty}px`;
+      st.width = `${g.panel.w * scale}px`;
+      st.height = `${g.panel.h * scale}px`;
+    });
   }
 
   /** Fires a burst of signals travelling through the network to the winner. */
@@ -132,14 +216,7 @@ export class NetworkView {
     this.canvas.style.width = `${this.width}px`;
     this.canvas.style.height = `${this.height}px`;
     this.layout = computeLayout(this.width, this.height, this.net.sizes);
-    this.layout.forEach((g, l) => {
-      const s = this.panels[l].style;
-      s.left = `${g.panel.x}px`;
-      s.top = `${g.panel.y}px`;
-      s.width = `${g.panel.w}px`;
-      s.height = `${g.panel.h}px`;
-    });
-    this.linesDirty = true;
+    this.setCamera(this.cam);
   }
 
   private loop(time: number): void {
@@ -158,10 +235,12 @@ export class NetworkView {
   private drawLines(): void {
     const frame = this.frame;
     const sctx = this.sharp.getContext('2d')!;
-    sctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    sctx.clearRect(0, 0, this.width, this.height);
+    const { scale, tx, ty } = this.cam;
+    sctx.setTransform(1, 0, 0, 1, 0, 0);
+    sctx.clearRect(0, 0, this.sharp.width, this.sharp.height);
+    sctx.setTransform(this.dpr * scale, 0, 0, this.dpr * scale, this.dpr * tx, this.dpr * ty);
     sctx.globalCompositeOperation = 'lighter';
-    sctx.lineWidth = 0.9;
+    sctx.lineWidth = 0.9 / Math.sqrt(scale);
     const last = this.layout.length - 2;
 
     for (let l = 0; l <= last; l++) {
@@ -236,7 +315,8 @@ export class NetworkView {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
     ctx.drawImage(this.lines, 0, 0);
-    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    const { scale, tx, ty } = this.cam;
+    ctx.setTransform(this.dpr * scale, 0, 0, this.dpr * scale, this.dpr * tx, this.dpr * ty);
     this.drawPackets();
     this.layout.forEach((g, l) => this.drawLayer(g, l, time));
   }
@@ -266,7 +346,7 @@ export class NetworkView {
     const ctx = this.ctx;
     const spec = this.specs[l];
     const acts = this.frame?.layers[l];
-    const fs = Math.max(7, Math.min(g.kind === 'output' ? 13 : 11, g.spacing * 0.62));
+    const fs = Math.max(8.5, Math.min(FONT_MAX[g.kind], g.spacing * 0.68));
     ctx.font = `${fs}px ${FONT}`;
     ctx.textBaseline = 'middle';
 
@@ -281,9 +361,9 @@ export class NetworkView {
       ctx.textAlign = 'right';
       ctx.fillStyle = 'rgba(236, 238, 255, 0.92)';
       if (g.kind === 'input') {
-        const sparkW = 34;
-        const sparkX = g.x - g.radius - 6 - sparkW;
-        this.drawSparkline(sparkX, y - 7, sparkW, 14, this.frame?.sparklines[i] ?? []);
+        const sparkW = 40;
+        const sparkX = g.x - g.radius - 7 - sparkW;
+        this.drawSparkline(sparkX, y - 8, sparkW, 16, this.frame?.sparklines[i] ?? []);
         ctx.fillText(spec.labels[i], sparkX - 6, y);
       } else {
         ctx.fillText(spec.labels[i], g.x - g.radius - 4, y);
@@ -370,10 +450,11 @@ export class NetworkView {
     const rect = this.canvas.getBoundingClientRect();
     const px = e.clientX - rect.left;
     const py = e.clientY - rect.top;
-    const hit = hitTest(this.layout, px, py);
+    const world = toWorld(this.cam, px, py);
+    const hit = this.drag ? null : hitTest(this.layout, world.x, world.y);
     if (!hit || !this.frame) {
       this.tip.style.opacity = '0';
-      this.canvas.style.cursor = 'default';
+      if (!this.drag) this.canvas.style.cursor = this.cam.scale > 1 ? 'grab' : 'default';
       return;
     }
     const spec = this.specs[hit.layer];
