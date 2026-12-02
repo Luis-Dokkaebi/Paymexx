@@ -5,6 +5,15 @@
         "hooks": [
           {
             "type": "command",
+            "command": "[ -n \"$CLAUDE_ENV_FILE\" ] && echo \"export CLAUDE_PLUGIN_ROOT=\\\"$CLAUDE_PROJECT_DIR/.claude\\\"\" >> \"$CLAUDE_ENV_FILE\"; exit 0",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/caveman-activate.js\"",
             "timeout": 30,
             "statusMessage": "Loading caveman mode..."
